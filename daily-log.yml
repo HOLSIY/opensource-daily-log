@@ -2,74 +2,50 @@
 name: Daily Open Source Activity Log
 
 on:
+  schedule:
+    - cron: "5 0 * * *"
   workflow_dispatch:
-    inputs:
-      activity:
-        description: "What genuine open-source activity did you complete?"
-        required: true
-        type: string
-      resource_url:
-        description: "Project or resource URL (optional)"
-        required: false
-        type: string
-      reflection:
-        description: "What did you learn? (optional)"
-        required: false
-        type: string
 
 permissions:
   contents: write
 
 jobs:
-  save-activity:
+  daily-log:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create activity record
-        env:
-          ACTIVITY: ${{ inputs.activity }}
-          RESOURCE_URL: ${{ inputs.resource_url }}
-          REFLECTION: ${{ inputs.reflection }}
-        run: |
-          export LOG_DATE="$(date -u +'%Y-%m-%d')"
-
-          python - <<'PY'
-          import os
-          from pathlib import Path
-
-          date = os.environ["LOG_DATE"]
-          activity = os.environ["ACTIVITY"]
-          url = os.environ.get("RESOURCE_URL", "")
-          reflection = os.environ.get("REFLECTION", "")
-
-          content = f"# Open Source Activity - {date}\n\n"
-          content += f"## Activity\n{activity}\n\n"
-
-          if url:
-              content += f"## Resource\n{url}\n\n"
-
-          if reflection:
-              content += f"## Learning\n{reflection}\n"
-
-          path = Path("logs") / f"{date}.md"
-          path.parent.mkdir(parents=True, exist_ok=True)
-          path.write_text(content, encoding="utf-8")
-          PY
-
-      - name: Commit activity record
+      - name: Configure Git
         run: |
           git config user.name "HOLSIY"
           git config user.email "194768984+HOLSIY@users.noreply.github.com"
 
+      - name: Create daily activity log
+        run: |
+          export TZ=Africa/Addis_Ababa
+          TODAY=$(date +%Y-%m-%d)
+
+          mkdir -p logs
+
+          LOG_FILE="logs/$TODAY.md"
+
+          if [ ! -f "$LOG_FILE" ]; then
+            echo "# Daily Open Source Activity - $TODAY" > "$LOG_FILE"
+            echo "" >> "$LOG_FILE"
+            echo "- Daily automation executed successfully." >> "$LOG_FILE"
+            echo "- Repository: opensource-daily-log" >> "$LOG_FILE"
+            echo "- Maintainer: HOLSIY" >> "$LOG_FILE"
+          fi
+
+      - name: Commit and push daily log
+        run: |
           git add logs/
 
           if git diff --cached --quiet; then
-            echo "No new activity to save."
-            exit 0
+            echo "No new changes to commit."
+          else
+            git commit -m "chore: daily activity log $(TZ=Africa/Addis_Ababa date +%Y-%m-%d)"
+            git push
           fi
-
-          git commit -m "docs: record daily open-source activity"
-          git push
