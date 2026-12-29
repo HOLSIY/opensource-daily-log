@@ -1,1 +1,50 @@
 
+name: Daily Open Source Activity Log
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "5 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-log:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Git
+        run: |
+          git config user.name "HOLSIY"
+          git config user.email "194768984+HOLSIY@users.noreply.github.com"
+
+      - name: Create daily activity log
+        run: |
+          export TZ=Africa/Addis_Ababa
+          TODAY=$(date +%Y-%m-%d)
+          mkdir -p logs
+          LOG_FILE="logs/$TODAY.md"
+
+          if [ ! -f "$LOG_FILE" ]; then
+            echo "# Daily Open Source Activity - $TODAY" > "$LOG_FILE"
+            echo "" >> "$LOG_FILE"
+            echo "- Automated daily log created." >> "$LOG_FILE"
+            echo "- Repository: opensource-daily-log" >> "$LOG_FILE"
+            echo "- Maintainer: HOLSIY" >> "$LOG_FILE"
+          fi
+
+      - name: Commit and push
+        run: |
+          git add logs/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: daily activity log"
+            git push
+          fi
+
